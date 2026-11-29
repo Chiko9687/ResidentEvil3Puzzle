@@ -270,7 +270,7 @@ body {
   background-color: #2a2a2a;
 }
 
-.quit-btn,
+.skip-btn,
 .next-btn {
   padding: 8px 16px;
   background: #1a1a1a;
@@ -281,7 +281,7 @@ body {
   text-align: center;
 }
 
-.quit-btn:hover {
+.skip-btn:hover {
   background: #2a2a2a;
   color: #fff;
 }
@@ -414,7 +414,7 @@ body {
   <div class="letters-row" id="lettersRow"></div>
 
   <div class="controls">
-    <button class="quit-btn" onclick="playDenySound()">QUIT</button>
+    <button class="skip-btn" id="skipBtn">SKIP PUZZLE</button>
     <button class="next-btn" id="nextBtn">NEXT ▶</button>
   </div>
 </div>
@@ -462,6 +462,7 @@ let totalScore = 0;
 let gamesPlayed = 0;
 let totalMoves = 0;
 let roundScore = 0;
+let targetState = [];
 
 function testPuzzleSize(size) {
   const half = Math.floor(RANGE / 2);
@@ -729,6 +730,11 @@ function generatePattern(key) {
   const d = DIFFICULTY[currentDiff][currentSize];
   const target = getTargetState();
 
+  // Restore existing puzzle if available
+  if (p.state && p.state.length === currentSize) {
+    return [...p.state];
+  }
+
   let state;
   let attempts = 0;
 
@@ -752,18 +758,19 @@ function generatePattern(key) {
       }
     }
 
-    // Calculate distance FROM target, not from all-off
+    // Calculate difference from target
     const difference = state.map(
       (light, i) => light !== target[i]
     );
 
     const minimumMoves = getMinimumMoves(difference);
 
-	if (
-		minimumMoves > 0 &&
-		minimumMoves >= d.minMoves &&
-		minimumMoves <= d.maxMoves
-	) {
+    if (
+      minimumMoves > 0 &&
+      Number.isFinite(minimumMoves) &&
+      minimumMoves >= d.minMoves &&
+      minimumMoves <= d.maxMoves
+    ) {
       p.seed = seed;
       p.state = [...state];
 
@@ -771,9 +778,9 @@ function generatePattern(key) {
     }
   }
 
-	console.error('Could not generate puzzle matching difficulty.');
+  console.error('Could not generate puzzle matching difficulty.');
 
-	return null;
+  return null;
 }
 
 // --- DOM refs ---
@@ -783,6 +790,7 @@ const lettersRow      = document.getElementById('lettersRow');
 const statusText      = document.getElementById('statusText');
 const movesDisplay    = document.getElementById('movesDisplay');
 const nextBtn         = document.getElementById('nextBtn');
+const skipBtn	 	  = document.getElementById('skipBtn');
 const panel           = document.getElementById('panel');
 
 function applySizeSettings(size) {
@@ -836,38 +844,60 @@ function renderState(state) {
 }
 
 function loadPuzzle(key, fresh = false) {
+  const p = ensurePuzzle(key);
+
   if (fresh) {
-    const p = ensurePuzzle(key);
     p.seed = Date.now() + Math.random() * 1000 | 0;
+    p.state = null;
+    p.target = null;
   }
+
+  // Create target only once per puzzle
+  if (!p.target) {
+    p.target = Array.from(
+      { length: currentSize },
+      () => Math.random() < 0.5
+    );
+  }
+
+  targetState = [...p.target];
 
   moves = 0;
   solved = false;
 
   panel.classList.remove('solved');
   nextBtn.classList.remove('ready');
-	statusText.classList.remove('success');
+  
+  statusText.classList.remove('success');
+  statusText.style.color = '#ff4444';
+
   updateMoves();
 
-	let pattern = generatePattern(key);
+  // Generate or restore puzzle
+  const pattern = generatePattern(key);
 
-	if (!pattern) {
-	  statusText.textContent = 'PUZZLE GENERATION FAILED — TRY AGAIN';
-	  return;
-	}
+  if (!pattern) {
+    statusText.textContent = 'PUZZLE GENERATION FAILED — TRY AGAIN';
+    return;
+  }
+
   renderState(pattern);
 
-  // Calculate expert solution once
-	const targetState = getTargetState();
+  // Calculate expert solution
+  const difference = pattern.map(
+    (light, i) => light !== targetState[i]
+  );
 
-	const difference = pattern.map(
-	  (light, i) => light !== targetState[i]
-	);
-
-	expertMoves = getMinimumMoves(difference);
+  expertMoves = getMinimumMoves(difference);
 
   document.getElementById('expertDisplay').textContent =
-    `EXPERT: ${expertMoves} MOVES`;
+    Number.isFinite(expertMoves)
+      ? `EXPERT: ${expertMoves} MOVES`
+      : 'EXPERT: N/A';
+
+  // Rebuild letters using the correct target
+  buildUI();
+  renderState(pattern);
 
   statusText.textContent = 'PATTERN LOADED — MATCH THE TARGET';
 }
@@ -1067,12 +1097,7 @@ function handlePress(index) {
 }
 
 function getTargetState() {
-  // The letters define the target pattern.
-  // For now, A-Z are the available target positions.
-  return Array.from(
-    { length: currentSize },
-    (_, i) => i < Math.ceil(currentSize / 2)
-  );
+  return targetState;
 }
 
 function updateMoves() {
@@ -1086,6 +1111,13 @@ function onNextClick() {
 	}
 	playNextRoundSound();
 	statusText.style.color = '#ff4444';
+  startNewPuzzle();
+}
+function onSkipClick() {
+  // No score or statistics are awarded
+  playNextRoundSound();
+
+  // Generate a completely fresh puzzle
   startNewPuzzle();
 }
 
@@ -1119,6 +1151,7 @@ document.querySelectorAll('.setting-btn[data-size]').forEach(btn => {
 });
 
 nextBtn.addEventListener('click', onNextClick);
+skipBtn.addEventListener('click', onSkipClick);
 
 // --- Init ---
 loadStats();
