@@ -459,6 +459,7 @@ let totalScore = 0;
 let gamesPlayed = 0;
 let totalMoves = 0;
 let roundScore = 0;
+let targetState = [];
 
 function calculateScore() {
   if (moves <= 0 || !Number.isFinite(expertMoves)) return 0;
@@ -785,10 +786,12 @@ function renderState(state) {
 }
 
 function loadPuzzle(key, fresh = false) {
-  if (fresh) {
+  if (fresh || !sessionPuzzles[key]?.target) {
     const p = ensurePuzzle(key);
-    p.seed = Date.now() + Math.random() * 1000 | 0;
+    p.target = getTargetState();
   }
+
+  targetState = [...sessionPuzzles[key].target];
 
   moves = 0;
   solved = false;
@@ -1016,12 +1019,29 @@ function handlePress(index) {
 }
 
 function getTargetState() {
-  // The letters define the target pattern.
-  // For now, A-Z are the available target positions.
-  return Array.from(
+  const state = Array(currentSize).fill(false);
+
+  // Randomly select how many letters should be illuminated.
+  const count = Math.floor(currentSize / 2);
+
+  // Create a list of available positions.
+  const positions = Array.from(
     { length: currentSize },
-    (_, i) => i < Math.ceil(currentSize / 2)
+    (_, i) => i
   );
+
+  // Shuffle the positions (Fisher-Yates).
+  for (let i = positions.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [positions[i], positions[j]] = [positions[j], positions[i]];
+  }
+
+  // Illuminate randomly selected positions.
+  for (let i = 0; i < count; i++) {
+    state[positions[i]] = true;
+  }
+
+  return state;
 }
 
 function updateMoves() {
