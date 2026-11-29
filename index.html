@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>System Shock Style Puzzle Panel</title>
+<title>Resident Evil 3 Puzzle Panel</title>
 <style>
 
 :root {
@@ -25,7 +25,8 @@ body {
   align-items: center;
   min-height: 100vh;
   margin: 0;
-  font-family: 'Courier New', monospace;
+  font-family: Arial;
+  font-weight: bold;
   color: #ccc;
 }
 
@@ -160,7 +161,6 @@ body {
   width: 100%;
   height: 38px;
   gap: var(--btn-gap);
-  margin-bottom: 12px;
 }
 
 .indicator-light {
@@ -266,6 +266,8 @@ body {
   flex-shrink: 0;
   position: relative;
   z-index: 1;
+  margin-top: 15px;
+  background-color: #2a2a2a;
 }
 
 .quit-btn,
@@ -274,7 +276,6 @@ body {
   background: #1a1a1a;
   color: #ccc;
   border: 1px solid #444;
-  font-family: 'Courier New', monospace;
   font-size: 14px;
   cursor: pointer;
   text-align: center;
@@ -318,10 +319,12 @@ body {
 }
 
 .settings-bar span {
-  color: #aaa;
+  color: #eee;
   font-size: 12px;
   margin-right: 4px;
   background: #0a0a0a;
+  font-weight: bold;
+  text-transform: uppercase;
 }
 
 .setting-btn {
@@ -329,10 +332,10 @@ body {
   background: #2a2a2a;
   color: #888;
   border: 1px solid #444;
-  font-family: 'Courier New', monospace;
   font-size: 11px;
   cursor: pointer;
   text-transform: uppercase;
+  font-weight: bold;
 }
 
 .setting-btn.active {
@@ -364,7 +367,6 @@ body {
   background: #111;
   border: 1px solid #444;
   padding: 10px 12px;
-  font-family: 'Courier New', monospace;
 }
 
 .stats-bar div {
@@ -387,9 +389,9 @@ body {
     <button class="setting-btn active" data-diff="medium">MEDIUM</button>
     <button class="setting-btn" data-diff="hard">HARD</button>
     <span style="margin-left:12px;padding:5px 20px;">Size:</span>
-    <button class="setting-btn" data-size="4">4</button>
-    <button class="setting-btn active" data-size="8">8</button>
-    <button class="setting-btn" data-size="18">18</button>
+    <button class="setting-btn active" data-size="4">4</button>
+    <button class="setting-btn" data-size="9">9</button>
+    <button class="setting-btn" data-size="16">16</button>
   </div>
 
   <div class="hud">
@@ -427,9 +429,9 @@ const RANGE = 3; // toggle range (odd number)
   <!-- 18: { btnSize: 60, btnGap: 8,  lightSize: 20, lightGap: 32 } -->
 <!-- }; -->
 const SIZES = {
-  4:  { btnSize: 70, btnGap: 18, lightSize: 28, lightGap: 54 },
-  8:  { btnSize: 70, btnGap: 12, lightSize: 24, lightGap: 54 },
-  18: { btnSize: 42, btnGap: 8, lightSize: 18, lightGap: 20 }
+  4:  { btnSize: 50, btnGap: 18, lightSize: 28, lightGap: 54 },
+  9:  { btnSize: 50, btnGap: 12, lightSize: 24, lightGap: 54 },
+  16: { btnSize: 50, btnGap: 8, lightSize: 24, lightGap: 20 }
 };
 const DIFFICULTY = {
   wow: {},
@@ -437,8 +439,9 @@ const DIFFICULTY = {
   hard: {}
 };
 
+/*testPuzzleSize(4)*/
 function initializeDifficulty() {
-  for (const size of [4, 8, 18]) {
+  for (const size of [4, 9, 16, ]) {
     const ranges = getDifficultyRanges(size);
 
     DIFFICULTY.wow[size] = ranges.wow;
@@ -449,7 +452,7 @@ function initializeDifficulty() {
 
 // ====================================
 
-let currentSize = 8;
+let currentSize = 4;
 let currentDiff = 'medium';
 let lightsState = [];
 let moves = 0;
@@ -459,7 +462,54 @@ let totalScore = 0;
 let gamesPlayed = 0;
 let totalMoves = 0;
 let roundScore = 0;
-let targetState = [];
+
+function testPuzzleSize(size) {
+  const half = Math.floor(RANGE / 2);
+
+  // Build button-effect matrix
+  const matrix = Array.from({ length: size }, (_, row) => {
+    return Array.from({ length: size }, (_, col) =>
+      Math.abs(row - col) <= half ? 1 : 0
+    );
+  });
+
+  // Gaussian elimination over GF(2)
+  let rank = 0;
+
+  for (let col = 0; col < size; col++) {
+    let pivot = -1;
+
+    for (let row = rank; row < size; row++) {
+      if (matrix[row][col]) {
+        pivot = row;
+        break;
+      }
+    }
+
+    if (pivot === -1) continue;
+
+    [matrix[rank], matrix[pivot]] =
+      [matrix[pivot], matrix[rank]];
+
+    for (let row = 0; row < size; row++) {
+      if (row !== rank && matrix[row][col]) {
+        for (let j = 0; j < size; j++) {
+          matrix[row][j] ^= matrix[rank][j];
+        }
+      }
+    }
+
+    rank++;
+  }
+
+  return {
+    size,
+    rank,
+    fullySolvable: rank === size,
+    reachablePatterns: 2 ** rank,
+    totalPatterns: 2 ** size
+  };
+}
 
 function calculateScore() {
   if (moves <= 0 || !Number.isFinite(expertMoves)) return 0;
@@ -786,12 +836,10 @@ function renderState(state) {
 }
 
 function loadPuzzle(key, fresh = false) {
-  if (fresh || !sessionPuzzles[key]?.target) {
+  if (fresh) {
     const p = ensurePuzzle(key);
-    p.target = getTargetState();
+    p.seed = Date.now() + Math.random() * 1000 | 0;
   }
-
-  targetState = [...sessionPuzzles[key].target];
 
   moves = 0;
   solved = false;
@@ -1019,29 +1067,12 @@ function handlePress(index) {
 }
 
 function getTargetState() {
-  const state = Array(currentSize).fill(false);
-
-  // Randomly select how many letters should be illuminated.
-  const count = Math.floor(currentSize / 2);
-
-  // Create a list of available positions.
-  const positions = Array.from(
+  // The letters define the target pattern.
+  // For now, A-Z are the available target positions.
+  return Array.from(
     { length: currentSize },
-    (_, i) => i
+    (_, i) => i < Math.ceil(currentSize / 2)
   );
-
-  // Shuffle the positions (Fisher-Yates).
-  for (let i = positions.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [positions[i], positions[j]] = [positions[j], positions[i]];
-  }
-
-  // Illuminate randomly selected positions.
-  for (let i = 0; i < count; i++) {
-    state[positions[i]] = true;
-  }
-
-  return state;
 }
 
 function updateMoves() {
