@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>System Shock Style Puzzle Panel</title>
+<style>
+
+:root {
+  --panel-width: 1000px;
+  --panel-height: 330px;
+  --btn-size: 50px;
+  --btn-gap: 12px;
+  --light-size: 24px;
+  --light-gap: 24px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: #1a1a1a;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  font-family: 'Courier New', monospace;
+  color: #ccc;
+}
+
+.panel {
+  width: var(--panel-width);
+  height: var(--panel-height);
+  background: linear-gradient(135deg, #b8a88a 0%, #d4c4a8 20%, #c8b898 50%, #b0a080 80%, #a09070 100%);
+  border-radius: 12px;
+  padding: 30px 20px;
+  box-shadow:
+    inset 0 0 40px rgba(0,0,0,0.4),
+    0 8px 20px rgba(0,0,0,0.8);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 15% 25%, rgba(80,60,40,0.3) 0%, transparent 15%),
+    radial-gradient(circle at 80% 70%, rgba(90,70,50,0.25) 0%, transparent 20%),
+    radial-gradient(circle at 50% 90%, rgba(70,50,30,0.2) 0%, transparent 18%);
+  pointer-events: none;
+  border-radius: 12px;
+}
+
+.screw {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: radial-gradient(circle, #888 0%, #555 60%, #333 100%);
+  border-radius: 50%;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.6), 0 1px 1px rgba(255,255,255,0.2);
+}
+
+.screw.tl { top: 10px; left: 10px; }
+.screw.tr { top: 10px; right: 10px; }
+.screw.bl { bottom: 10px; left: 10px; }
+.screw.br { bottom: 10px; right: 10px; }
+
+/* HUD */
+.hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.display-strip {
+  flex: 1;
+  height: 32px;
+  background: linear-gradient(to bottom, #2a2a2a 0%, #1a1a1a 50%, #0a0a0a 100%);
+  border: 2px solid #444;
+  border-radius: 3px;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.8);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  color: #ff4444;
+  font-size: 14px;
+  letter-spacing: 2px;
+  text-shadow: 0 0 4px rgba(255,50,50,0.5);
+}
+
+/* Successful puzzle */
+.display-strip.success {
+  color: #4aff6a;
+  border-color: #3a8a3a;
+  text-shadow:
+    0 0 6px rgba(74,255,106,0.9),
+    0 0 14px rgba(74,255,106,0.5);
+  box-shadow:
+    inset 0 2px 4px rgba(0,0,0,0.8),
+    0 0 12px rgba(74,255,106,0.35);
+  background: linear-gradient(
+    to bottom,
+    #183a20 0%,
+    #102a16 50%,
+    #08150b 100%
+  );
+}
+
+.panel.solved {
+  box-shadow:
+    inset 0 0 40px rgba(0,0,0,0.4),
+    0 8px 20px rgba(0,0,0,0.8),
+    0 0 35px rgba(74,255,106,0.5);
+}
+
+.panel.solved .letter-label.highlighted {
+  animation: successPulse 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes successPulse {
+  from { text-shadow: 0 0 6px rgba(170,255,50,0.7); }
+  to { text-shadow: 0 0 18px rgba(170,255,50,1); }
+}
+
+.moves-display {
+  min-width: 140px;
+  text-align: right;
+  color: #e8e8e8;
+  font-size: 14px;
+  background: #0a0a0a;
+  border: 1px solid #333;
+  padding: 6px 10px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+/* Puzzle rows */
+.lights-container,
+.buttons-row,
+.letters-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+  width: 100%;
+  gap: var(--btn-gap);
+}
+
+.lights-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 38px;
+  gap: var(--btn-gap);
+  margin-bottom: 12px;
+}
+
+.indicator-light {
+  width: var(--btn-size);
+  height: var(--btn-size);
+  flex-shrink: 0;
+  position: relative;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.indicator-light::before {
+  content: '';
+  position: absolute;
+  width: var(--light-size);
+  height: var(--light-size);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #4a1a1a 0%, #2a0a0a 60%, #1a0505 100%);
+  border: 2px solid #555;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.7);
+  transition: all 0.1s ease;
+}
+
+.indicator-light.active::before {
+  background: radial-gradient(circle at 30% 30%, #ff6a6a 0%, #cc2222 50%, #881111 100%);
+  border-color: #aa4444;
+  box-shadow:
+    inset 0 2px 4px rgba(0,0,0,0.3),
+    0 0 12px rgba(255,50,50,0.6);
+}
+
+.buttons-row {
+  height: 70px;
+  margin-bottom: 12px;
+}
+
+.puzzle-btn {
+  width: var(--btn-size);
+  height: var(--btn-size);
+  flex-shrink: 0;
+  background: linear-gradient(to bottom, #3a3a3a 0%, #2a2a2a 50%, #1a1a1a 100%);
+  border: 2px solid #555;
+  border-radius: 4px;
+  cursor: pointer;
+  box-shadow:
+    0 4px 6px rgba(0,0,0,0.6),
+    inset 0 1px 2px rgba(255,255,255,0.1);
+  transition: all 0.05s ease;
+}
+
+.puzzle-btn:active,
+.puzzle-btn.pressed {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 2px rgba(0,0,0,0.6),
+    inset 0 2px 4px rgba(0,0,0,0.5);
+}
+
+.letters-row {
+  height: 28px;
+  gap: var(--btn-gap);
+}
+
+.letter-label {
+  width: var(--btn-size);
+  flex-shrink: 0;
+  text-align: center;
+  color: #3a8a3a;
+  font-size: 20px;
+  font-weight: bold;
+  text-shadow:
+    0 0 4px rgba(50,150,50,0.6),
+    0 0 8px rgba(50,150,50,0.3);
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.letter-label.highlighted {
+  color: #aaff33;
+  text-shadow:
+    0 0 6px rgba(170,255,50,0.9),
+    0 0 14px rgba(170,255,50,0.5);
+  animation: pulse 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.12); }
+}
+
+/* Controls */
+.controls {
+  margin-top: auto;
+  padding: 12px 25px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.quit-btn,
+.next-btn {
+  padding: 8px 16px;
+  background: #1a1a1a;
+  color: #ccc;
+  border: 1px solid #444;
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.quit-btn:hover {
+  background: #2a2a2a;
+  color: #fff;
+}
+
+.next-btn {
+  flex-shrink: 0;
+  padding: 8px 24px;
+  cursor: not-allowed;
+  color: #555;
+  border-color: #333;
+  background: #111;
+}
+
+.next-btn.ready {
+  cursor: pointer;
+  color: #4aff6a;
+  border-color: #3a8a3a;
+  background: #0a1a0a;
+  animation: glow 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  from { box-shadow: 0 0 4px rgba(74,255,106,0.3); }
+  to { box-shadow: 0 0 14px rgba(74,255,106,0.6); }
+}
+
+/* Settings */
+.settings-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.settings-bar span {
+  color: #aaa;
+  font-size: 12px;
+  margin-right: 4px;
+  background: #0a0a0a;
+}
+
+.setting-btn {
+  padding: 4px 10px;
+  background: #2a2a2a;
+  color: #888;
+  border: 1px solid #444;
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  text-transform: uppercase;
+}
+
+.setting-btn.active {
+  background: #3a3a2a;
+  color: #aaff33;
+  border-color: #6a8a4a;
+}
+
+.setting-btn:hover {
+  background: #333;
+  color: #ccc;
+}
+
+/* Solved */
+.panel.solved {
+  box-shadow:
+    inset 0 0 40px rgba(0,0,0,0.4),
+    0 8px 20px rgba(0,0,0,0.8),
+    0 0 30px rgba(74,255,106,0.3);
+}
+
+.stats-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: #aaff33;
+  background: #111;
+  border: 1px solid #444;
+  padding: 10px 12px;
+  font-family: 'Courier New', monospace;
+}
+
+.stats-bar div {
+  flex: 1;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<div class="panel" id="panel">
+  <div class="screw tl"></div>
+  <div class="screw tr"></div>
+  <div class="screw bl"></div>
+  <div class="screw br"></div>
+
+  <div class="settings-bar">
+    <span style="margin-left:12px;padding:5px 20px;">Difficulty:</span>
+    <button class="setting-btn" data-diff="wow">WOW PLAYER</button>
+    <button class="setting-btn active" data-diff="medium">MEDIUM</button>
+    <button class="setting-btn" data-diff="hard">HARD</button>
+    <span style="margin-left:12px;padding:5px 20px;">Size:</span>
+    <button class="setting-btn" data-size="4">4</button>
+    <button class="setting-btn active" data-size="8">8</button>
+    <button class="setting-btn" data-size="18">18</button>
+  </div>
+
+  <div class="hud">
+    <div class="display-strip" id="statusText">SYSTEM READY</div>
+    <div class="moves-display" id="movesDisplay">MOVES: 0</div>
+	<div class="moves-display" id="expertDisplay">
+	  EXPERT: -- MOVES
+	</div>	
+  </div>
+
+	<div class="stats-bar">
+	  <div id="scoreDisplay">SCORE: 0</div>
+	  <div id="gamesDisplay">GAMES: 0</div>
+	  <div id="averageDisplay">AVG MOVES: 0</div>
+	  <div id="roundScoreDisplay">ROUND: 0</div>
+	</div>
+
+  <div class="lights-container" id="lightsContainer"></div>
+  <div class="buttons-row" id="buttonsRow"></div>
+  <div class="letters-row" id="lettersRow"></div>
+
+  <div class="controls">
+    <button class="quit-btn" onclick="playDenySound()">QUIT</button>
+    <button class="next-btn" id="nextBtn">NEXT ▶</button>
+  </div>
+</div>
+
+<script>
+// ========== CONFIGURATION ==========
+const RANGE = 3; // toggle range (odd number)
+
+<!-- const SIZES = { -->
+  <!-- 4:  { btnSize: 70, btnGap: 18, lightSize: 28, lightGap: 54 }, -->
+  <!-- 8:  { btnSize: 70, btnGap: 12, lightSize: 24, lightGap: 54 }, -->
+  <!-- 18: { btnSize: 60, btnGap: 8,  lightSize: 20, lightGap: 32 } -->
+<!-- }; -->
+const SIZES = {
+  4:  { btnSize: 70, btnGap: 18, lightSize: 28, lightGap: 54 },
+  8:  { btnSize: 70, btnGap: 12, lightSize: 24, lightGap: 54 },
+  18: { btnSize: 42, btnGap: 8, lightSize: 18, lightGap: 20 }
+};
+const DIFFICULTY = {
+  wow: {},
+  medium: {},
+  hard: {}
+};
+
+function initializeDifficulty() {
+  for (const size of [4, 8, 18]) {
+    const ranges = getDifficultyRanges(size);
+
+    DIFFICULTY.wow[size] = ranges.wow;
+    DIFFICULTY.medium[size] = ranges.medium;
+    DIFFICULTY.hard[size] = ranges.hard;
+  }
+}
+
+// ====================================
+
+let currentSize = 8;
+let currentDiff = 'medium';
+let lightsState = [];
+let moves = 0;
+let solved = false;
+let expertMoves = 0;
+let totalScore = 0;
+let gamesPlayed = 0;
+let totalMoves = 0;
+let roundScore = 0;
+
+function calculateScore() {
+  if (moves <= 0 || !Number.isFinite(expertMoves)) return 0;
+
+  return Math.round(1000 * expertMoves / moves);
+}
+
+function awardScore() {
+  roundScore = calculateScore();
+
+  totalScore += roundScore;
+  gamesPlayed++;
+  totalMoves += moves;
+
+  updateScoreDisplay();
+
+  // Save progress
+  localStorage.setItem('puzzleStats', JSON.stringify({
+    totalScore,
+    gamesPlayed,
+    totalMoves
+  }));
+}
+
+function updateScoreDisplay() {
+  document.getElementById('scoreDisplay').textContent =
+    `SCORE: ${totalScore}`;
+
+  document.getElementById('gamesDisplay').textContent =
+    `GAMES: ${gamesPlayed}`;
+
+  document.getElementById('averageDisplay').textContent =
+    `AVG MOVES: ${gamesPlayed ? (totalMoves / gamesPlayed).toFixed(1) : 0}`;
+
+  document.getElementById('roundScoreDisplay').textContent =
+    `ROUND: ${roundScore}`;
+}
+
+function loadStats() {
+  const saved = JSON.parse(localStorage.getItem('puzzleStats') || '{}');
+
+  totalScore = saved.totalScore || 0;
+  gamesPlayed = saved.gamesPlayed || 0;
+  totalMoves = saved.totalMoves || 0;
+
+  updateScoreDisplay();
+}
+
+function getDifficultyRanges(size) {
+  const target = getTargetState();
+  const possibleMoves = new Set();
+
+  // Enumerate all possible button combinations.
+  const total = 1 << size;
+  
+  for (let mask = 1; mask < total; mask++) {
+    const state = [...target];
+
+    for (let i = 0; i < size; i++) {
+      if (mask & (1 << i)) {
+        const half = Math.floor(RANGE / 2);
+
+        for (let j = i - half; j <= i + half; j++) {
+          if (j >= 0 && j < size) {
+            state[j] = !state[j];
+          }
+        }
+      }
+    }
+
+    const difference = state.map(
+      (light, i) => light !== target[i]
+    );
+
+    const moves = getMinimumMoves(difference);
+
+    if (moves > 0 && Number.isFinite(moves)) {
+      possibleMoves.add(moves);
+    }
+  }
+
+  const sorted = [...possibleMoves].sort((a, b) => a - b);
+
+  return {
+    wow: {
+      minMoves: sorted[0],
+      maxMoves: sorted[Math.floor((sorted.length - 1) * 0.2)]
+    },
+    medium: {
+      minMoves: sorted[Math.floor(sorted.length * 0.2)],
+      maxMoves: sorted[Math.floor((sorted.length - 1) * 0.6)]
+    },
+    hard: {
+      minMoves: sorted[Math.floor(sorted.length * 0.6)],
+      maxMoves: sorted[sorted.length - 1]
+    }
+  };
+}
+
+function getMinimumMoves(state) {
+  const n = state.length;
+  const half = Math.floor(RANGE / 2);
+
+  // Build the button-effect matrix
+  const matrix = Array.from({ length: n }, (_, row) => {
+    const values = [];
+
+    for (let col = 0; col < n; col++) {
+      const affects = Math.abs(row - col) <= half;
+      values.push(affects ? 1 : 0);
+    }
+
+    values.push(state[row] ? 1 : 0);
+    return values;
+  });
+
+  // Gaussian elimination over GF(2)
+  let pivotRow = 0;
+  const pivotCols = [];
+
+  for (let col = 0; col < n && pivotRow < n; col++) {
+    let selected = -1;
+
+    for (let row = pivotRow; row < n; row++) {
+      if (matrix[row][col] === 1) {
+        selected = row;
+        break;
+      }
+    }
+
+    if (selected === -1) continue;
+
+    [matrix[pivotRow], matrix[selected]] =
+      [matrix[selected], matrix[pivotRow]];
+
+    for (let row = 0; row < n; row++) {
+      if (row !== pivotRow && matrix[row][col]) {
+        for (let j = col; j <= n; j++) {
+          matrix[row][j] ^= matrix[pivotRow][j];
+        }
+      }
+    }
+
+    pivotCols.push(col);
+    pivotRow++;
+  }
+
+  // Check whether a solution exists
+  for (let row = pivotRow; row < n; row++) {
+    if (matrix[row][n]) return Infinity;
+  }
+
+  // Identify free variables
+  const freeCols = [];
+
+  for (let col = 0; col < n; col++) {
+    if (!pivotCols.includes(col)) freeCols.push(col);
+  }
+
+  let minimum = Infinity;
+
+  // Enumerate all possible free-variable assignments
+  const combinations = 1 << freeCols.length;
+
+  for (let mask = 0; mask < combinations; mask++) {
+    const solution = new Array(n).fill(0);
+
+    freeCols.forEach((col, i) => {
+      solution[col] = (mask >> i) & 1;
+    });
+
+    // Back-substitute
+    for (let row = pivotRow - 1; row >= 0; row--) {
+      const col = pivotCols[row];
+      let value = matrix[row][n];
+
+      for (let j = col + 1; j < n; j++) {
+        value ^= matrix[row][j] & solution[j];
+      }
+
+      solution[col] = value;
+    }
+
+    const count = solution.reduce((sum, value) => sum + value, 0);
+    minimum = Math.min(minimum, count);
+  }
+
+  return minimum;
+}
+
+// Seeded RNG (mulberry32)
+function mulberry32(seed) {
+  return function() {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t = t ^ (t >>> 7) | Math.imul(t ^ (t >>> 31), 61);
+    return ((t ^= (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Session puzzle storage: key = "diff_size" -> { seed, state, moves, solved }
+const sessionPuzzles = {};
+
+function getPuzzleKey() { return `${currentDiff}_${currentSize}`; }
+
+function ensurePuzzle(key) {
+  if (!sessionPuzzles[key]) {
+    const seed = Date.now() + Math.random() * 1000 | 0;
+    sessionPuzzles[key] = { seed, state: null };
+  }
+  return sessionPuzzles[key];
+}
+
+function generatePattern(key) {
+  const p = ensurePuzzle(key);
+  const d = DIFFICULTY[currentDiff][currentSize];
+  const target = getTargetState();
+
+  let state;
+  let attempts = 0;
+
+  while (attempts++ < 10000) {
+    const seed = (Date.now() + Math.random() * 1000000) | 0;
+    const rng = mulberry32(seed);
+
+    // Start with the target configuration
+    state = [...target];
+
+    // Randomly scramble using actual button operations
+    for (let i = 0; i < currentSize; i++) {
+      if (rng() < 0.5) {
+        const half = Math.floor(RANGE / 2);
+
+        for (let j = i - half; j <= i + half; j++) {
+          if (j >= 0 && j < currentSize) {
+            state[j] = !state[j];
+          }
+        }
+      }
+    }
+
+    // Calculate distance FROM target, not from all-off
+    const difference = state.map(
+      (light, i) => light !== target[i]
+    );
+
+    const minimumMoves = getMinimumMoves(difference);
+
+	if (
+		minimumMoves > 0 &&
+		minimumMoves >= d.minMoves &&
+		minimumMoves <= d.maxMoves
+	) {
+      p.seed = seed;
+      p.state = [...state];
+
+      return [...state];
+    }
+  }
+
+	console.error('Could not generate puzzle matching difficulty.');
+
+	return null;
+}
+
+// --- DOM refs ---
+const lightsContainer = document.getElementById('lightsContainer');
+const buttonsRow      = document.getElementById('buttonsRow');
+const lettersRow      = document.getElementById('lettersRow');
+const statusText      = document.getElementById('statusText');
+const movesDisplay    = document.getElementById('movesDisplay');
+const nextBtn         = document.getElementById('nextBtn');
+const panel           = document.getElementById('panel');
+
+function applySizeSettings(size) {
+  const cfg = SIZES[size];
+  const root = document.documentElement.style;
+  root.setProperty('--btn-size', cfg.btnSize + 'px');
+  root.setProperty('--btn-gap', cfg.btnGap + 'px');
+  root.setProperty('--light-size', cfg.lightSize + 'px');
+  root.setProperty('--light-gap', cfg.lightGap + 'px');
+}
+
+function buildUI() {
+  lightsContainer.innerHTML = '';
+  buttonsRow.innerHTML = '';
+  lettersRow.innerHTML = '';
+
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.slice(0, currentSize).split('');
+  const targetState = getTargetState();
+
+  for (let i = 0; i < currentSize; i++) {
+    const light = document.createElement('div');
+    light.className = 'indicator-light';
+    light.id = `light-${i}`;
+    lightsContainer.appendChild(light);
+
+    const btn = document.createElement('button');
+    btn.className = 'puzzle-btn';
+    btn.dataset.index = i;
+    btn.addEventListener('click', () => handlePress(i));
+    buttonsRow.appendChild(btn);
+
+    const lbl = document.createElement('div');
+    lbl.className = 'letter-label';
+    lbl.id = `label-${i}`;
+    lbl.textContent = letters[i];
+
+    // Target letters NEVER change during play
+    lbl.classList.toggle('highlighted', targetState[i]);
+
+    lettersRow.appendChild(lbl);
+  }
+}
+
+function renderState(state) {
+  lightsState = [...state];
+
+  for (let i = 0; i < currentSize; i++) {
+    document.getElementById(`light-${i}`)
+      .classList.toggle('active', state[i]);
+  }
+}
+
+function loadPuzzle(key, fresh = false) {
+  if (fresh) {
+    const p = ensurePuzzle(key);
+    p.seed = Date.now() + Math.random() * 1000 | 0;
+  }
+
+  moves = 0;
+  solved = false;
+
+  panel.classList.remove('solved');
+  nextBtn.classList.remove('ready');
+	statusText.classList.remove('success');
+  updateMoves();
+
+	let pattern = generatePattern(key);
+
+	if (!pattern) {
+	  statusText.textContent = 'PUZZLE GENERATION FAILED — TRY AGAIN';
+	  return;
+	}
+  renderState(pattern);
+
+  // Calculate expert solution once
+	const targetState = getTargetState();
+
+	const difference = pattern.map(
+	  (light, i) => light !== targetState[i]
+	);
+
+	expertMoves = getMinimumMoves(difference);
+
+  document.getElementById('expertDisplay').textContent =
+    `EXPERT: ${expertMoves} MOVES`;
+
+  statusText.textContent = 'PATTERN LOADED — MATCH THE TARGET';
+}
+
+function startNewPuzzle() {
+  loadPuzzle(getPuzzleKey(), true);
+}
+
+function toggleLight(index) {
+  if (index < 0 || index >= currentSize) return;
+
+  lightsState[index] = !lightsState[index];
+
+  document.getElementById(`light-${index}`)
+    .classList.toggle('active', lightsState[index]);
+}
+
+function applyPress(index) {
+  const half = Math.floor(RANGE / 2);
+  for (let i = index - half; i <= index + half; i++) {
+    toggleLight(i);
+  }
+}
+
+const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+function playClickSound() {
+  if (audioContext.state === 'suspended') {
+    audioContext.resume();
+  }
+
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+
+  oscillator.type = 'square';
+  oscillator.frequency.setValueAtTime(180, audioContext.currentTime);
+  oscillator.frequency.exponentialRampToValueAtTime(
+    65,
+    audioContext.currentTime + 0.045
+  );
+
+  gain.gain.setValueAtTime(0.12, audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(
+    0.001,
+    audioContext.currentTime + 0.05
+  );
+
+  oscillator.start();
+  oscillator.stop(audioContext.currentTime + 0.05);
+}
+
+function playSuccessSound() {
+  if (audioContext.state === 'suspended') {
+    audioContext.resume();
+  }
+
+  const now = audioContext.currentTime;
+
+  [440, 660, 880].forEach((frequency, i) => {
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
+
+    osc.type = 'sine';
+    osc.frequency.value = frequency;
+
+    const start = now + i * 0.12;
+
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.linearRampToValueAtTime(0.15, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
+
+    osc.start(start);
+    osc.stop(start + 0.26);
+  });
+}
+
+function playSettingSound(type) {
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  const oscillator = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  oscillator.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  if (type === 'difficulty') {
+    // Short, lower-pitched confirmation
+    oscillator.type = 'square';
+    oscillator.frequency.setValueAtTime(500, audioCtx.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(
+      750, audioCtx.currentTime + 0.07
+    );
+  } else {
+    // Higher-pitched size selection
+    oscillator.type = 'triangle';
+    oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(
+      1100, audioCtx.currentTime + 0.07
+    );
+  }
+
+  gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(
+    0.001, audioCtx.currentTime + 0.12
+  );
+
+  oscillator.start();
+  oscillator.stop(audioCtx.currentTime + 0.12);
+
+  oscillator.onended = () => audioCtx.close();
+}
+
+function playDenySound() {
+  if (audioContext.state === 'suspended') {
+    audioContext.resume();
+  }
+
+  const now = audioContext.currentTime;
+
+  [110, 85].forEach((frequency, i) => {
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
+
+    osc.type = 'square';
+    osc.frequency.value = frequency;
+
+    const start = now + i * 0.13;
+
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.linearRampToValueAtTime(0.10, start + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.10);
+
+    osc.start(start);
+    osc.stop(start + 0.11);
+  });
+}
+function playNextRoundSound() {
+  if (audioContext.state === 'suspended') {
+    audioContext.resume();
+  }
+
+  const now = audioContext.currentTime;
+
+  const osc = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+
+  osc.connect(gain);
+  gain.connect(audioContext.destination);
+
+  osc.type = 'sawtooth';
+
+  osc.frequency.setValueAtTime(180, now);
+  osc.frequency.exponentialRampToValueAtTime(720, now + 0.18);
+
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.12, now + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+  osc.start(now);
+  osc.stop(now + 0.26);
+}
+function handlePress(index) {
+  if (solved) return;
+  playClickSound();
+  moves++;
+  updateMoves();
+  applyPress(index);
+
+  const btns = document.querySelectorAll('.puzzle-btn');
+  btns[index].classList.add('pressed');
+  setTimeout(() => btns[index].classList.remove('pressed'), 100);
+
+	const targetState = getTargetState();
+
+	if (lightsState.every((light, i) => light === targetState[i])) {
+	  solved = true;
+
+	  awardScore();
+	  playSuccessSound();
+
+	  statusText.textContent = 'PATTERN MATCHED';
+	  statusText.style.color = '#4aff6a';
+
+	  panel.classList.add('solved');
+	  nextBtn.classList.add('ready');
+	}
+
+}
+
+function getTargetState() {
+  // The letters define the target pattern.
+  // For now, A-Z are the available target positions.
+  return Array.from(
+    { length: currentSize },
+    (_, i) => i < Math.ceil(currentSize / 2)
+  );
+}
+
+function updateMoves() {
+  movesDisplay.textContent = `MOVES: ${moves}`;
+}
+
+function onNextClick() {
+  if (!solved) {
+	playDenySound();
+	return;
+	}
+	playNextRoundSound();
+	statusText.style.color = '#ff4444';
+  startNewPuzzle();
+}
+
+// --- Settings handlers ---
+document.querySelectorAll('.setting-btn[data-diff]').forEach(btn => {
+  btn.addEventListener('click', () => {
+	playSettingSound('difficulty');
+
+    document.querySelectorAll('.setting-btn[data-diff]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentDiff = btn.dataset.diff;
+    
+    // Load existing puzzle for this combo if it exists, otherwise generate
+    const key = getPuzzleKey();
+    loadPuzzle(key);
+  });
+});
+
+document.querySelectorAll('.setting-btn[data-size]').forEach(btn => {
+  btn.addEventListener('click', () => {
+	playSettingSound('size');
+    document.querySelectorAll('.setting-btn[data-size]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentSize = parseInt(btn.dataset.size);
+    applySizeSettings(currentSize);
+    buildUI();
+    
+    const key = getPuzzleKey();
+    loadPuzzle(key);
+  });
+});
+
+nextBtn.addEventListener('click', onNextClick);
+
+// --- Init ---
+loadStats();
+initializeDifficulty();
+applySizeSettings(currentSize);
+buildUI();
+loadPuzzle(getPuzzleKey());
+</script>
+
+</body>
+</html>
